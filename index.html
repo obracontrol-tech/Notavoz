@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>NotaVoz</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0f1115;--card:#1b1e26;--card2:#242833;--txt:#f3f4f7;--mut:#8d93a3;--acc:#5b5ff5;--acc2:#7d6bff;--ok:#2ecc71;--warn:#f5a524;--err:#ef4f4f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:120px;min-height:100vh}
+header{padding:calc(18px + env(safe-area-inset-top)) 20px 6px;display:flex;align-items:center;justify-content:space-between}
+h1{font-size:28px;margin:0;font-weight:700}
+.ver{font-size:12px;color:var(--mut);margin-left:6px;font-weight:400}
+.iconbtn{background:none;border:0;color:var(--txt);font-size:24px;padding:8px;cursor:pointer}
+.search{margin:12px 20px;display:flex;align-items:center;background:var(--card);border-radius:30px;padding:0 16px}
+.search input{flex:1;background:none;border:0;color:var(--txt);font-size:17px;padding:14px 8px;outline:none}
+.day{margin:22px 22px 10px;font-weight:600;font-size:17px}
+.note{margin:0 16px 12px;background:var(--card);border-radius:20px;padding:16px;display:flex;gap:14px;align-items:center;cursor:pointer}
+.note .ic{width:46px;height:46px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.note .t{font-size:17px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note .m{color:var(--mut);font-size:14px;margin-top:4px}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;margin-left:6px}
+.b-proc{background:#3a3220;color:var(--warn)}.b-err{background:#3a2020;color:var(--err)}.b-pend{background:#2a2d38;color:var(--mut)}
+.empty{text-align:center;color:var(--mut);margin:70px 30px;line-height:1.6}
+.empty b{color:var(--txt);font-size:18px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:0 20px calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:26px;background:linear-gradient(transparent,var(--bg) 40%)}
+.fab{width:76px;height:76px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;font-size:34px;box-shadow:0 6px 24px #5b5ff566;cursor:pointer}
+.small{width:52px;height:52px;border-radius:50%;border:0;background:var(--card);color:var(--txt);font-size:22px;cursor:pointer}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;overflow-y:auto}
+.sheet.on{display:flex}
+.top{display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 12px 8px}
+.top .ttl{flex:1;font-weight:600;font-size:17px}
+/* recorder */
+.rec{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:20px}
+.timer{font-size:56px;font-variant-numeric:tabular-nums;font-weight:300}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--err);display:inline-block;margin-right:10px;animation:bl 1s infinite}
+.paused .dot{animation:none;background:var(--mut)}
+@keyframes bl{50%{opacity:.2}}
+canvas{width:100%;max-width:420px;height:90px}
+.ctrls{display:flex;gap:30px;align-items:center}
+.stop{width:84px;height:84px;border-radius:50%;border:4px solid #fff3;background:var(--err);color:#fff;font-size:30px;cursor:pointer}
+.hint{color:var(--mut);font-size:14px;text-align:center;max-width:320px;line-height:1.5}
+/* detail */
+.dt{padding:4px 20px 30px}
+.dt h2{font-size:24px;margin:6px 0 4px;line-height:1.25}
+.dt .meta{color:var(--mut);font-size:14px;margin-bottom:14px}
+audio{width:100%;margin:6px 0 14px}
+.tabs{display:flex;gap:10px;margin:8px 0 16px}
+.tab{padding:10px 18px;border-radius:22px;border:1px solid #2d3140;background:var(--card);color:var(--txt);font-size:15px;cursor:pointer}
+.tab.on{background:#fff;color:#111;border-color:#fff}
+.txt{background:var(--card);border-radius:16px;padding:16px;line-height:1.6;font-size:16px;white-space:pre-wrap;word-wrap:break-word}
+.txt ul{margin:8px 0 0;padding-left:20px;white-space:normal}
+.txt li{margin-bottom:6px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{flex:1 1 40%;padding:13px;border-radius:14px;border:0;background:var(--card2);color:var(--txt);font-size:15px;cursor:pointer}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.red{background:#3a2020;color:#ff8a8a}
+/* settings */
+.set{padding:10px 20px}
+.set label{display:block;color:var(--mut);font-size:14px;margin:18px 0 6px}
+.set input,.set select{width:100%;padding:14px;border-radius:12px;border:1px solid #2d3140;background:var(--card);color:var(--txt);font-size:16px}
+.set p{color:var(--mut);font-size:14px;line-height:1.55}
+.set a{color:#9aa0ff}
+.toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#fff;color:#111;padding:10px 18px;border-radius:20px;font-size:15px;z-index:50;display:none;max-width:90%;text-align:center}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid #fff3;border-top-color:var(--warn);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NotaVoz<span class="ver" id="ver"></span></h1>
+  <button class="iconbtn" onclick="openSettings()" aria-label="Ajustes">⚙️</button>
+</header>
+<div class="search"><span>🔍</span><input id="q" placeholder="Buscar" oninput="renderList()"></div>
+<div id="list"></div>
+
+<div class="bar">
+  <button class="small" onclick="document.getElementById('file').click()" aria-label="Importar audio">📂</button>
+  <button class="fab" onclick="startRec()" aria-label="Grabar">🎙️</button>
+  <button class="small" onclick="openSettings()" aria-label="Ajustes">⚙️</button>
+</div>
+<input type="file" id="file" accept="audio/*" hidden onchange="importFile(this)">
+
+<!-- Grabadora -->
+<div class="sheet" id="recSheet">
+  <div class="top"><span class="ttl">Grabando</span></div>
+  <div class="rec" id="recBox">
+    <div class="timer"><span class="dot"></span><span id="tm">00:00</span></div>
+    <canvas id="wave" width="840" height="180"></canvas>
+    <div class="ctrls">
+      <button class="small" id="pauseBtn" onclick="togglePause()" aria-label="Pausa">⏸️</button>
+      <button class="stop" onclick="stopRec()" aria-label="Parar">■</button>
+      <button class="small" onclick="cancelRec()" aria-label="Descartar">✖️</button>
+    </div>
+    <div class="hint">Deja la pantalla encendida mientras grabas. Al parar, la nota se transcribe y se resume sola.</div>
+  </div>
+</div>
+
+<!-- Detalle -->
+<div class="sheet" id="detSheet">
+  <div class="top"><button class="iconbtn" onclick="closeSheet('detSheet')">←</button><span class="ttl"></span></div>
+  <div class="dt" id="det"></div>
+</div>
+
+<!-- Ajustes -->
+<div class="sheet" id="setSheet">
+  <div class="top"><button class="iconbtn" onclick="closeSheet('setSheet')">←</button><span class="ttl">Ajustes</span></div>
+  <div class="set">
+    <label>Clave de Gemini (API key)</label>
+    <input id="kKey" type="password" placeholder="AIza..." autocomplete="off">
+    <p>Se consigue gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Se guarda solo en este móvil.</p>
+    <label>Modelo</label>
+    <input id="kModel" placeholder="gemini-3.8-flash">
+    <p>Si Google cambia el nombre del modelo, se cambia aquí sin tocar la app.</p>
+    <label>Idioma del resumen</label>
+    <select id="kLang">
+      <option value="español">Español</option>
+      <option value="el mismo idioma del audio">El mismo idioma del audio</option>
+    </select>
+    <div class="acts"><button class="btn pri" onclick="saveSettings()">Guardar</button></div>
+    <p style="margin-top:26px">Las notas y los audios se guardan en este móvil. Si borras los datos del navegador, se pierden.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const VERSION = '1.0';
+document.getElementById('ver').textContent = 'v' + VERSION;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m, ms = 2500){ const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms); }
+
+/* ---------- Base de datos (IndexedDB) ---------- */
+let db;
+function openDB(){
+  return new Promise((ok, ko) => {
+    const r = indexedDB.open('notavoz', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('notes', { keyPath: 'id' });
+    r.onsuccess = () => { db = r.result; ok(); };
+    r.onerror = () => ko(r.error);
+  });
+}
+function tx(mode){ return db.transaction('notes', mode).objectStore('notes'); }
+const dbAll = () => new Promise(ok => { const r = tx('readonly').getAll(); r.onsuccess = () => ok(r.result); });
+const dbGet = id => new Promise(ok => { const r = tx('readonly').get(id); r.onsuccess = () => ok(r.result); });
+const dbPut = n => new Promise(ok => { const r = tx('readwrite').put(n); r.onsuccess = () => ok(); });
+const dbDel = id => new Promise(ok => { const r = tx('readwrite').delete(id); r.onsuccess = () => ok(); });
+
+/* ---------- Lista ---------- */
+let notes = [];
+const fmtDur = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}min` : (m ? `${m}min` : `${s}s`); };
+const fmtDay = t => new Date(t).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: new Date(t).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+const fmtHour = t => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+async function renderList(){
+  notes = (await dbAll()).sort((a, b) => b.date - a.date);
+  const q = $('q').value.trim().toLowerCase();
+  const list = notes.filter(n => !q || [n.title, n.summary, n.transcript, (n.points || []).join(' ')].join(' ').toLowerCase().includes(q));
+  if (!notes.length){
+    $('list').innerHTML = `<div class="empty"><b>Aún no hay notas</b><br>Pulsa 🎙️ para grabar una conversación o una idea.<br>Con 📂 puedes subir un audio que ya tengas.</div>`;
+    return;
+  }
+  if (!list.length){ $('list').innerHTML = `<div class="empty">No hay notas con «${esc(q)}»</div>`; return; }
+  let html = '', last = '';
+  for (const n of list){
+    const d = fmtDay(n.date);
+    if (d !== last){ html += `<div class="day">${esc(d.charAt(0).toUpperCase() + d.slice(1))}</div>`; last = d; }
+    const b = n.status === 'procesando' ? '<span class="badge b-proc">procesando…</span>'
+            : n.status === 'error' ? '<span class="badge b-err">error</span>'
+            : n.status === 'pendiente' ? '<span class="badge b-pend">pendiente</span>' : '';
+    html += `<div class="note" onclick="openNote('${n.id}')">
+      <div class="ic">${n.imported ? '📂' : '🎙️'}</div>
+      <div style="min-width:0"><div class="t">${esc(n.title || 'Nota de voz')}</div>
+      <div class="m">${fmtHour(n.date)} · ${fmtDur(n.duration)}${b}</div></div></div>`;
+  }
+  $('list').innerHTML = html;
+}
+
+/* ---------- Grabación ---------- */
+let rec, stream, chunks = [], t0, acc = 0, timerH, actx, analyser, raf, wakeLock, recMime = '', cancelled = false;
+
+async function startRec(){
+  if (!window.MediaRecorder){ toast('Este navegador no puede grabar audio'); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e){ toast('Sin permiso para usar el micrófono'); return; }
+  recMime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+  rec = new MediaRecorder(stream, recMime ? { mimeType: recMime, audioBitsPerSecond: 32000 } : {});
+  chunks = []; acc = 0; cancelled = false;
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = onRecStop;
+  rec.start(1000);
+  t0 = Date.now();
+  $('recBox').classList.remove('paused');
+  $('pauseBtn').textContent = '⏸️';
+  $('recSheet').classList.add('on');
+  timerH = setInterval(tick, 250); tick();
+  // medidor de nivel
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = actx.createAnalyser(); analyser.fftSize = 256;
+  actx.createMediaStreamSource(stream).connect(analyser);
+  drawWave();
+  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch (e){}
+}
+function elapsed(){ return acc + (rec && rec.state === 'recording' ? (Date.now() - t0) : 0); }
+function tick(){ const s = Math.floor(elapsed() / 1000); $('tm').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+const levels = [];
+function drawWave(){
+  const c = $('wave'), g = c.getContext('2d'), buf = new Uint8Array(analyser.fftSize);
+  analyser.getByteTimeDomainData(buf);
+  let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+  levels.push(rec.state === 'recording' ? peak / 128 : 0); if (levels.length > 60) levels.shift();
+  g.clearRect(0, 0, c.width, c.height);
+  const w = c.width / 60;
+  levels.forEach((l, i) => {
+    const h = Math.max(6, Math.min(1, l * 2.5) * c.height);
+    g.fillStyle = '#7d6bff';
+    g.beginPath(); g.roundRect ? g.roundRect(i * w + 3, (c.height - h) / 2, w - 6, h, 4) : g.rect(i * w + 3, (c.height - h) / 2, w - 6, h); g.fill();
+  });
+  raf = requestAnimationFrame(drawWave);
+}
+function togglePause(){
+  if (rec.state === 'recording'){ rec.pause(); acc += Date.now() - t0; $('recBox').classList.add('paused'); $('pauseBtn').textContent = '▶️'; }
+  else if (rec.state === 'paused'){ rec.resume(); t0 = Date.now(); $('recBox').classList.remove('paused'); $('pauseBtn').textContent = '⏸️'; }
+}
+function cleanupRec(){
+  clearInterval(timerH); cancelAnimationFrame(raf); levels.length = 0;
+  stream?.getTracks().forEach(t => t.stop());
+  try { actx?.close(); } catch (e){}
+  try { wakeLock?.release(); } catch (e){}
+  $('recSheet').classList.remove('on');
+}
+function stopRec(){ if (rec.state === 'recording') acc += Date.now() - t0; rec.stop(); }
+function cancelRec(){
+  if (!confirm('¿Descartar esta grabación?')) return;
+  cancelled = true; rec.stop();
+}
+async function onRecStop(){
+  const dur = acc / 1000;
+  cleanupRec();
+  if (cancelled){ toast('Grabación descartada'); return; }
+  const blob = new Blob(chunks, { type: (recMime || chunks[0]?.type || 'audio/webm') });
+  if (dur < 1 || !blob.size){ toast('Grabación demasiado corta'); return; }
+  const n = { id: 'n' + Date.now(), date: Date.now(), duration: dur, audio: blob, title: 'Nota de voz', status: 'pendiente' };
+  await dbPut(n); renderList();
+  processNote(n.id);
+}
+
+/* ---------- Importar audio ---------- */
+async function importFile(inp){
+  const f = inp.files[0]; inp.value = '';
+  if (!f) return;
+  const dur = await new Promise(ok => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => ok(isFinite(a.duration) ? a.duration : 0); a.onerror = () => ok(0); a.src = URL.createObjectURL(f); });
+  const n = { id: 'n' + Date.now(), date: f.lastModified || Date.now(), duration: dur, audio: f, title: f.name.replace(/\.[^.]+$/, ''), status: 'pendiente', imported: true };
+  await dbPut(n); renderList();
+  processNote(n.id);
+}
+
+/* ---------- IA: Gemini ---------- */
+const cfg = () => ({
+  key: localStorage.getItem('nv_key') || '',
+  model: localStorage.getItem('nv_model') || 'gemini-3.8-flash',
+  lang: localStorage.getItem('nv_lang') || 'español'
+});
+const API = 'https://generativelanguage.googleapis.com';
+const blobToB64 = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(b); });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function cleanMime(b){
+  let m = (b.type || '').split(';')[0];
+  if (!m || m === 'video/webm') m = 'audio/webm';
+  if (m === 'video/mp4' || m === 'audio/x-m4a') m = 'audio/mp4';
+  return m;
+}
+
+async function uploadBig(blob, mime, key){
+  const start = await fetch(`${API}/upload/v1beta/files`, {
+    method: 'POST',
+    headers: { 'x-goog-api-key': key, 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start',
+      'X-Goog-Upload-Header-Content-Length': String(blob.size), 'X-Goog-Upload-Header-Content-Type': mime, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ file: { display_name: 'notavoz' } })
+  });
+  if (!start.ok) throw new Error('Subida rechazada (' + start.status + ')');
+  const url = start.headers.get('x-goog-upload-url');
+  if (!url) throw new Error('No se pudo iniciar la subida');
+  const up = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: blob });
+  if (!up.ok) throw new Error('Fallo al subir el audio (' + up.status + ')');
+  let f = (await up.json()).file;
+  for (let i = 0; i < 90 && f.state === 'PROCESSING'; i++){
+    await sleep(2000);
+    f = await (await fetch(`${API}/v1beta/${f.name}`, { headers: { 'x-goog-api-key': key } })).json();
+  }
+  if (f.state !== 'ACTIVE') throw new Error('Google no pudo procesar el audio');
+  return f.uri;
+}
+
+async function askGemini(blob){
+  const { key, model, lang } = cfg();
+  if (!key) throw new Error('SIN_CLAVE');
+  const mime = cleanMime(blob);
+  const part = blob.size < 14e6
+    ? { inline_data: { mime_type: mime, data: await blobToB64(blob) } }
+    : { file_data: { mime_type: mime, file_uri: await uploadBig(blob, mime, key) } };
+  const prompt = `Eres un asistente que procesa grabaciones de voz (reuniones, llamadas, ideas). El audio puede estar en español, francés o inglés.
+1) "transcripcion": transcribe TODO lo que se dice, en el idioma original, sin traducir. Separa en párrafos. Si hablan varias personas, pon "Persona 1:", "Persona 2:"... al inicio de cada intervención.
+2) "titulo": un título corto y claro (máximo 8 palabras), en ${lang}.
+3) "resumen": un resumen de 3 a 6 frases, en ${lang}.
+4) "puntos": de 3 a 8 puntos clave o acuerdos, en ${lang}.
+5) "idioma": el idioma principal del audio.
+Si no se entiende nada, dilo en el resumen.`;
+  const body = {
+    contents: [{ role: 'user', parts: [{ text: prompt }, part] }],
+    generationConfig: {
+      responseMimeType: 'application/json',
+      maxOutputTokens: 65536,
+      responseSchema: { type: 'OBJECT', properties: {
+        titulo: { type: 'STRING' }, resumen: { type: 'STRING' },
+        puntos: { type: 'ARRAY', items: { type: 'STRING' } },
+        transcripcion: { type: 'STRING' }, idioma: { type: 'STRING' } },
+        required: ['titulo', 'resumen', 'puntos', 'transcripcion'] }
+    }
+  };
+  const r = await fetch(`${API}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok){
+    const msg = j.error?.message || ('Error ' + r.status);
+    if (r.status === 404) throw new Error('El modelo «' + model + '» no existe. Cámbialo en Ajustes.');
+    if (r.status === 400 && /API key/i.test(msg)) throw new Error('La clave de Gemini no es válida');
+    if (r.status === 429) throw new Error('Límite de uso alcanzado. Prueba más tarde.');
+    throw new Error(msg);
+  }
+  const text = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  try { return JSON.parse(text); }
+  catch (e){ throw new Error('Respuesta incompleta (¿audio muy largo?)'); }
+}
+
+const running = new Set();
+async function processNote(id){
+  if (running.has(id)) return;
+  const n = await dbGet(id); if (!n) return;
+  if (!cfg().key){
+    n.status = 'pendiente'; n.error = 'Falta la clave de Gemini en Ajustes ⚙️'; await dbPut(n); renderList();
+    toast('Pon tu clave de Gemini en Ajustes para transcribir', 3500);
+    return;
+  }
+  running.add(id);
+  n.status = 'procesando'; n.error = ''; await dbPut(n); renderList(); refreshDetail(id);
+  try {
+    const res = await askGemini(n.audio);
+    const m = await dbGet(id); if (!m) return;
+    Object.assign(m, { title: res.titulo || m.title, summary: res.resumen || '', points: res.puntos || [], transcript: res.transcripcion || '', lang: res.idioma || '', status: 'listo', error: '' });
+    await dbPut(m);
+    toast('✅ Nota lista: ' + m.title);
+  } catch (e){
+    const m = await dbGet(id); if (!m) return;
+    m.status = 'error'; m.error = e.message === 'SIN_CLAVE' ? 'Falta la clave de Gemini' : (navigator.onLine ? e.message : 'Sin conexión a internet');
+    await dbPut(m);
+    toast('⚠️ ' + m.error, 4000);
+  } finally {
+    running.delete(id); renderList(); refreshDetail(id);
+  }
+}
+
+/* ---------- Detalle ---------- */
+let curId = null, curTab = 'res', audioUrl = null;
+async function openNote(id){ curId = id; curTab = 'res'; await renderDetail(); $('detSheet').classList.add('on'); }
+function refreshDetail(id){ if (curId === id && $('detSheet').classList.contains('on')) renderDetail(true); }
+async function renderDetail(keepAudio){
+  const n = await dbGet(curId); if (!n){ closeSheet('detSheet'); return; }
+  if (!keepAudio || !audioUrl){ if (audioUrl) URL.revokeObjectURL(audioUrl); audioUrl = URL.createObjectURL(n.audio); }
+  const oldAudio = document.querySelector('#det audio'); const pos = oldAudio ? oldAudio.currentTime : 0; const playing = oldAudio && !oldAudio.paused;
+  let body;
+  if (n.status === 'procesando') body = `<div class="txt"><span class="spin"></span>Transcribiendo y resumiendo… puede tardar un poco si la grabación es larga.</div>`;
+  else if (n.status !== 'listo') body = `<div class="txt" style="color:#ff9b9b">${esc(n.error || 'Pendiente de procesar')}</div>`;
+  else if (curTab === 'res') body = `<div class="txt">${esc(n.summary)}${n.points?.length ? '<ul>' + n.points.map(p => `<li>${esc(p)}</li>`).join('') + '</ul>' : ''}</div>`;
+  else body = `<div class="txt">${esc(n.transcript || '(sin texto)')}</div>`;
+  $('det').innerHTML = `
+    <h2>${esc(n.title)}</h2>
+    <div class="meta">${esc(fmtDay(n.date))} · ${fmtHour(n.date)} · ${fmtDur(n.duration)}${n.lang ? ' · ' + esc(n.lang) : ''}</div>
+    <audio controls src="${audioUrl}"></audio>
+    ${n.status === 'listo' ? `<div class="tabs"><button class="tab ${curTab === 'res' ? 'on' : ''}" onclick="setTab('res')">Resumen</button><button class="tab ${curTab === 'tr' ? 'on' : ''}" onclick="setTab('tr')">Transcripción</button></div>` : ''}
+    ${body}
+    <div class="acts">
+      ${n.status === 'listo' ? `<button class="btn" onclick="copyNote()">📋 Copiar</button><button class="btn" onclick="shareNote()">📤 Compartir</button>` : ''}
+      <button class="btn" onclick="renameNote()">✏️ Renombrar</button>
+      ${n.status !== 'procesando' ? `<button class="btn ${n.status === 'listo' ? '' : 'pri'}" onclick="processNote(curId)">🔄 ${n.status === 'listo' ? 'Volver a procesar' : 'Procesar ahora'}</button>` : ''}
+      <button class="btn" onclick="downloadAudio()">💾 Guardar audio</button>
+      <button class="btn red" onclick="deleteNote()">🗑️ Borrar</button>
+    </div>`;
+  const a = document.querySelector('#det audio');
+  if (keepAudio && pos){ a.currentTime = pos; if (playing) a.play().catch(() => {}); }
+}
+function setTab(t){ curTab = t; renderDetail(true); }
+function closeSheet(id){ $(id).classList.remove('on'); if (id === 'detSheet'){ document.querySelector('#det audio')?.pause(); curId = null; } }
+function noteText(n){ return `${n.title}\n${fmtDay(n.date)} ${fmtHour(n.date)}\n\nRESUMEN\n${n.summary}\n${(n.points || []).map(p => '• ' + p).join('\n')}\n\nTRANSCRIPCIÓN\n${n.transcript}`; }
+async function copyNote(){ const n = await dbGet(curId); try { await navigator.clipboard.writeText(noteText(n)); toast('Copiado'); } catch (e){ toast('No se pudo copiar'); } }
+async function shareNote(){
+  const n = await dbGet(curId);
+  if (navigator.share){ try { await navigator.share({ title: n.title, text: noteText(n) }); } catch (e){} }
+  else copyNote();
+}
+async function renameNote(){
+  const n = await dbGet(curId); const t = prompt('Nuevo título', n.title);
+  if (t && t.trim()){ n.title = t.trim(); await dbPut(n); renderDetail(true); renderList(); }
+}
+async function downloadAudio(){
+  const n = await dbGet(curId); const ext = cleanMime(n.audio).split('/')[1].replace('mpeg', 'mp3');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(n.audio);
+  a.download = n.title.replace(/[^\w\sáéíóúñüç-]/gi, '').trim().slice(0, 60) + '.' + ext; a.click();
+}
+async function deleteNote(){
+  if (!confirm('¿Borrar esta nota y su audio?')) return;
+  await dbDel(curId); closeSheet('detSheet'); renderList(); toast('Nota borrada');
+}
+
+/* ---------- Ajustes ---------- */
+function openSettings(){ const c = cfg(); $('kKey').value = c.key; $('kModel').value = c.model; $('kLang').value = c.lang; $('setSheet').classList.add('on'); }
+async function saveSettings(){
+  localStorage.setItem('nv_key', $('kKey').value.trim());
+  localStorage.setItem('nv_model', $('kModel').value.trim() || 'gemini-3.8-flash');
+  localStorage.setItem('nv_lang', $('kLang').value);
+  closeSheet('setSheet'); toast('Ajustes guardados');
+  // procesar las notas que esperaban la clave
+  if (cfg().key) for (const n of await dbAll()) if (n.status === 'pendiente') processNote(n.id);
+}
+
+/* ---------- Inicio ---------- */
+(async () => {
+  await openDB();
+  // si la app se cerró mientras procesaba, marcar para reintentar
+  for (const n of await dbAll()) if (n.status === 'procesando'){ n.status = 'error'; n.error = 'Se interrumpió. Pulsa «Procesar ahora».'; await dbPut(n); }
+  renderList();
+  if (navigator.storage?.persist) navigator.storage.persist();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+window.addEventListener('popstate', () => {});
+</script>
+</body>
+</html>
